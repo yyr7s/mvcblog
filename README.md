@@ -112,4 +112,4 @@ docker compose up -d --build
 
 `.github/workflows/ci.yml` 在 push、pull_request 与手动触发时运行：检出 → 安装 .NET SDK `11.0.x` → `dotnet restore` → Release 构建 → 单元测试 → 集成测试。测试项目是 Microsoft.Testing.Platform 控制台程序，直接运行编译产物，无需额外测试工具；集成测试依赖的 Docker 由 `ubuntu-latest` runner 提供，Testcontainers 自动创建并回收 SQL Server / Redis 容器。
 
-> 状态：工作流与本地等价命令已就绪并已在本机通过（Windows）；GitHub 托管 runner 上的实际运行结果（待补充：推送仓库后查看 Actions 运行记录）。
+> 状态：工作流与本地等价命令已就绪并已在本机通过（Windows）；GitHub 托管 `ubuntu-latest` runner 上同样通过（[Actions 运行记录](https://github.com/yyr7s/mvcblog/actions/runs/51804422190)，2026-12-25，55 个单元测试与 36 个集成测试全部成功，所需 Docker 由 runner 自带）。
