@@ -1,0 +1,4 @@
+# Build output of the integration test project (artifacts, test results, data-protection keys)
+tests/**/bin/
+tests/**/obj/
+tests/**/TestResults/

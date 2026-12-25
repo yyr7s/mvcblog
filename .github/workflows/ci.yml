@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
+
+jobs:
+  build-and-test:
+    name: Build, unit tests, integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Restore
+        run: dotnet restore src/MVCBlog.slnx
+
+      - name: Build (Release)
+        run: dotnet build src/MVCBlog.slnx -c Release --no-restore --nologo
+
+      # 测试项目使用 Microsoft.Testing.Platform，直接运行编译产物即可；无需额外安装测试工具。
+      - name: Unit tests
+        run: dotnet src/MVCBlog.Business.Test/bin/Release/net11.0/MVCBlog.Business.Test.dll
+
+      # ubuntu-latest 预装 Docker，Testcontainers 会自动启动临时 SQL Server 与 Redis 容器并清理。
+      - name: Integration tests
+        run: dotnet tests/MVCBlog.Web.IntegrationTests/bin/Release/net11.0/MVCBlog.Web.IntegrationTests.dll

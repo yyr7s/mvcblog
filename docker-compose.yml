@@ -1,0 +1,74 @@
+# 本地一键启动：Web + SQL Server + Redis + Seq。
+# 用法：docker compose up -d --build
+# 默认密码与 JWT 密钥仅供本机开发，部署到共享环境时请通过环境变量覆盖。
+# 可覆盖变量：WEB_PORT（默认 8080）、SQLSERVER_SA_PASSWORD、JWT_KEY、SEQ_UI_PORT（默认 8082）。
+
+name: mvcblog
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: "${SQLSERVER_SA_PASSWORD:-Blog_Local_Passw0rd!}"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test:
+        - "CMD-SHELL"
+        - "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" -b -o /dev/null"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  redis:
+    image: redis:7
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  seq:
+    image: datalust/seq:latest
+    environment:
+      ACCEPT_EULA: "Y"
+      SEQ_FIRSTRUN_NOAUTHENTICATION: "true"
+    ports:
+      - "${SEQ_UI_PORT:-8082}:80"
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      seq:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      # 应用启动时会自动执行 EF Core 迁移，并在首次请求时连接 Redis 与 SQL Server。
+      ConnectionStrings__EFUnitOfWork: "Server=sqlserver,1433;Database=MVCBlog;User Id=sa;Password=${SQLSERVER_SA_PASSWORD:-Blog_Local_Passw0rd!};TrustServerCertificate=True;MultipleActiveResultSets=true"
+      ConnectionStrings__Redis: "redis:6379"
+      Jwt__Key: "${JWT_KEY:-local-compose-jwt-signing-key-please-change-2026}"
+      Seq__ServerUrl: "http://seq:5341"
+      # 本地演示关闭真实邮件发送，避免注册时因 SMTP 不可用而失败。
+      MailSettings__sendMails: "false"
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    volumes:
+      - dataprotection_keys:/app/DataEncrpytionKeys
+
+volumes:
+  sqlserver_data:
+  redis_data:
+  dataprotection_keys:

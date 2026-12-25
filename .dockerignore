@@ -1,0 +1,13 @@
+# 只把构建需要的源码送进 Docker 上下文，避免把本地产物和密钥带进镜像。
+**/bin/
+**/obj/
+**/TestResults/
+**/.vs/
+**/.vscode/
+**/*.user
+.git/
+.github/
+.workbuddy-ai/
+tests/
+src/MVCBlog.Web/Logs/
+src/MVCBlog.Web/DataEncrpytionKeys/
